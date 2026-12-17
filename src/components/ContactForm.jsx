@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Send, CheckCircle2, Loader2 } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { trackMetaEvent, newMetaEventId } from '@/lib/metaPixel';
 
 export default function ContactForm() {
     const [formData, setFormData] = useState({
@@ -58,6 +59,12 @@ export default function ContactForm() {
             const messageText = `היי ${formData.full_name}, ראיתי שהשארת פרטים באתר, אשמח לעזור! מתי נוח לך שנדבר?`;
             const whatsappLink = `https://wa.me/${formattedPhone}?text=${encodeURIComponent(messageText)}`;
 
+            const metaEventId = newMetaEventId();
+            const readCookie = (name) => {
+                if (typeof document === 'undefined') return undefined;
+                const match = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
+                return match ? decodeURIComponent(match[2]) : undefined;
+            };
             const response = await fetch('/api/contact', {
                 method: 'POST',
                 headers: {
@@ -70,6 +77,9 @@ export default function ContactForm() {
                     date: new Date().toLocaleDateString('he-IL'),
                     time: new Date().toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }),
                     whatsapp_link: whatsappLink,
+                    meta_event_id: metaEventId,
+                    meta_fbp: readCookie('_fbp'),
+                    meta_fbc: readCookie('_fbc'),
                     source: 'therapy-new-stage'
                 }),
             });
@@ -86,6 +96,7 @@ export default function ContactForm() {
                     event_label: 'contact_form'
                 });
             }
+            trackMetaEvent('Lead', { content_name: 'contact_form' }, metaEventId);
             setIsSuccess(true);
         } catch (error) {
             console.error('Error submitting form:', error);
